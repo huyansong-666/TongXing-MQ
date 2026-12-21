@@ -1,0 +1,207 @@
+{
+  "posts": [
+    {
+      "title": "【演示】攻略｜第一次团体骑行，出发前做这几项检查",
+      "description": "把车况、手势、队形和中途撤离点讲明白",
+      "category": "骑行路线",
+      "tags": [
+        "攻略",
+        "骑行路线",
+        "演示内容"
+      ],
+      "contentUrl": "/demo/notes/group-cycling.md"
+    },
+    {
+      "title": "【演示】使用说明｜同行报名、确认和取消",
+      "description": "报名后查看状态，在时限内确认，行程变动及时退出",
+      "category": "徒步登山",
+      "tags": [
+        "使用说明",
+        "徒步登山",
+        "演示内容"
+      ],
+      "contentUrl": "/demo/notes/reservation-guide.md"
+    },
+    {
+      "title": "【演示】游记｜八大关半日漫步，跟着街角的树走",
+      "description": "用三段短路线逛街区，步行拍照也不赶时间",
+      "category": "城市漫步",
+      "tags": [
+        "游记",
+        "城市漫步",
+        "演示内容"
+      ],
+      "contentUrl": "/demo/notes/badaguan-walk.md"
+    },
+    {
+      "title": "【演示】游记｜湿地边看鸟，带望远镜比追着拍更有趣",
+      "description": "找个安静的观察点，用记录替代靠近和惊扰",
+      "category": "旅行摄影",
+      "tags": [
+        "游记",
+        "旅行摄影",
+        "演示内容"
+      ],
+      "contentUrl": "/demo/notes/wetland-birds.md"
+    },
+    {
+      "title": "【演示】攻略｜第一次发起徒步招募，活动说明怎么写",
+      "description": "一份能说清集合、路线、难度与退出安排的清单",
+      "category": "徒步登山",
+      "tags": [
+        "攻略",
+        "徒步登山",
+        "演示内容"
+      ],
+      "contentUrl": "/demo/notes/dayhike-plan.md"
+    },
+    {
+      "title": "【演示】攻略｜冬季短徒步穿什么：从排汗到挡风",
+      "description": "按行进与停下两种状态准备，不必一上来穿得太厚",
+      "category": "户外装备",
+      "tags": [
+        "攻略",
+        "户外装备",
+        "演示内容"
+      ],
+      "contentUrl": "/demo/notes/winter-layering.md"
+    },
+    {
+      "title": "【演示】攻略｜用手机拍海边日出，先选位置再调相机",
+      "description": "从构图位置、曝光到衣物准备，拆解拍摄步骤",
+      "category": "旅行摄影",
+      "tags": [
+        "攻略",
+        "旅行摄影",
+        "演示内容"
+      ],
+      "contentUrl": "/demo/notes/beach-photo.md"
+    },
+    {
+      "title": "【演示】攻略｜四到六人的公园野餐，怎么分工更省事",
+      "description": "分成场地、食物和清理三件事，减少重复携带",
+      "category": "露营野餐",
+      "tags": [
+        "攻略",
+        "露营野餐",
+        "演示内容"
+      ],
+      "contentUrl": "/demo/notes/picnic-kit.md"
+    },
+    {
+      "title": "【演示】游记｜石老人到海之恋：冬天的海边散步",
+      "description": "沿海慢走半天，记下避风、补给和返程安排",
+      "category": "城市漫步",
+      "tags": [
+        "游记",
+        "城市漫步",
+        "演示内容"
+      ],
+      "contentUrl": "/demo/notes/winter-seawalk.md"
+    },
+    {
+      "title": "【演示】游记｜浮山北麓，适合周末的短距离徒步",
+      "description": "从好找的入口进山，留足原路返回的余量",
+      "category": "徒步登山",
+      "tags": [
+        "游记",
+        "徒步登山",
+        "演示内容"
+      ],
+      "contentUrl": "/demo/notes/fushan-north.md"
+    },
+    {
+      "title": "【演示】游记｜唐岛湾慢骑：把速度交给海风",
+      "description": "按补给点分段骑行，留出避风和休息的时间",
+      "category": "骑行路线",
+      "tags": [
+        "游记",
+        "骑行路线",
+        "演示内容"
+      ],
+      "contentUrl": "/demo/notes/tangdao-bike.md"
+    }
+  ],
+  "activities": [
+    {
+      "title": "【演示】海边日出慢走",
+      "place": "石老人海边步道入口（演示集合点）",
+      "details": "仅用于本地报名流程演示，无真实线下活动。\n\n集合后沿开放步道慢走，找背风位置拍照。带防风层、保温杯和照明。适合初次参加，约 90 分钟。",
+      "capacity": 8,
+      "offset": 2,
+      "hour": 6,
+      "minute": 35,
+      "opensLater": false
+    },
+    {
+      "title": "【演示】浮山北麓半日轻徒步",
+      "place": "浮山北侧入口导览牌（演示集合点）",
+      "details": "仅用于本地报名流程演示，无真实线下活动。\n\n从开放步道上行，到开阔平台休息，按原路下撤。穿防滑鞋，带水。路线约 5 公里，返程前点名。",
+      "capacity": 12,
+      "offset": 4,
+      "hour": 9,
+      "minute": 0,
+      "opensLater": false
+    },
+    {
+      "title": "【演示】唐岛湾海岸慢骑",
+      "place": "唐岛湾公园主入口（演示集合点）",
+      "details": "仅用于本地报名流程演示，无真实线下活动。\n\n骑行前检查车灯与刹车，沿开放道路分段慢骑。自备头盔和补给，不在行人密集处抢行。",
+      "capacity": 10,
+      "offset": 6,
+      "hour": 14,
+      "minute": 30,
+      "opensLater": false
+    },
+    {
+      "title": "【演示】八大关街巷摄影散步",
+      "place": "街区公共导览牌旁（演示集合点）",
+      "details": "仅用于本地报名流程演示，无真实线下活动。\n\n拍街道树影和建筑细节，中途在公共休息区集合。约两小时，手机也能参加。",
+      "capacity": 8,
+      "offset": 8,
+      "hour": 10,
+      "minute": 0,
+      "opensLater": false
+    },
+    {
+      "title": "【演示】公园冬日野餐与热茶",
+      "place": "公园公共服务站外（演示集合点）",
+      "details": "仅用于本地报名流程演示，无真实线下活动。\n\n一起带一份即食食物，提前沟通过敏信息。只在允许区域铺垫，结束把垃圾带走。",
+      "capacity": 6,
+      "offset": 10,
+      "hour": 12,
+      "minute": 0,
+      "opensLater": false
+    },
+    {
+      "title": "【演示】湿地候鸟观察",
+      "place": "湿地公园游客中心（演示集合点）",
+      "details": "仅用于本地报名流程演示，无真实线下活动。\n\n沿开放步道找观察点。带望远镜和记录本，保持安静，不投食、不进入封闭区域。",
+      "capacity": 8,
+      "offset": 13,
+      "hour": 8,
+      "minute": 30,
+      "opensLater": false
+    },
+    {
+      "title": "【演示】新手装备交流和路线规划",
+      "place": "校园户外广场（演示集合点）",
+      "details": "仅用于本地报名流程演示，无真实线下活动。\n\n交流鞋袜、背包和补给准备，再为一次短徒步画出折返点与备用路线。约一小时。",
+      "capacity": 14,
+      "offset": 16,
+      "hour": 15,
+      "minute": 0,
+      "opensLater": true
+    },
+    {
+      "title": "【演示】海边落日与蓝调时刻",
+      "place": "海滨公共步道入口（演示集合点）",
+      "details": "仅用于本地报名流程演示，无真实线下活动。\n\n先观察光线再练习手机构图。预留日落后的返程余量，走开放道路。",
+      "capacity": 7,
+      "offset": 19,
+      "hour": 16,
+      "minute": 0,
+      "opensLater": true
+    }
+  ]
+}

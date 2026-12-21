@@ -1,0 +1,52 @@
+.outdoor { color: #213d31; min-width: 0; font-family: "Microsoft YaHei", sans-serif; }
+.outing-header, .outdoor footer, .outdoor nav { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.outing-header { justify-content:space-between; margin:0 0 16px; }
+.outing-brand { font-size:25px; font-weight:800; letter-spacing:.06em; }
+.outing-brand span { margin-left:12px; font-size:13px; color:#536d5b; font-weight:600; letter-spacing:0; }
+.outdoor .trail { position:relative; isolation:isolate; display:flex; align-items:center; min-height:315px; padding:clamp(24px,5.5vw,64px); border-radius:28px; overflow:hidden; background:#dfeade; }
+.trail svg { position:absolute; inset:0; width:100%; height:100%; z-index:-2; }
+.trail::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#eff5e8 5%,#eff5e8ed 28%,#eff5e850 67%,transparent 88%); }
+.trail-copy { max-width:420px; }
+.trail h1 { font-size:clamp(29px,4.3vw,46px); line-height:1.2; color:#163c2d; font-weight:800; }
+.trail p { margin:14px 0 25px; color:#365547; line-height:1.7; }
+.trail-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.outdoor :is(article,form,nav,.trail) button, .trail-actions a { border:1px solid transparent; background:#1a5540; color:#fff; border-radius:11px; padding:10px 17px; cursor:pointer; font-weight:650; }
+.trail-actions a, .outdoor nav [aria-pressed=false], .outdoor article .cancel { background:#fff; color:#205641; border-color:#d9e5d9; }
+.outdoor :is(button,a,input,textarea):focus-visible { outline:3px solid #29775c; outline-offset:3px; }
+.outdoor button:disabled { opacity:.55; cursor:default; }
+.outing-section-title { margin:30px 0 12px; display:flex; flex-wrap:wrap; gap:5px 18px; align-items:baseline; }
+.outing-section-title h2, .outing-checklist h2 { color:#203b30; font-size:22px; font-weight:750; }
+.outing-section-title p, .outing-empty p, .guide-copy p { color:#506559; font-size:14px; }
+.outdoor nav { margin:0 0 14px; }
+.outdoor form, .trips, .outing-guides { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); gap:16px; }
+.trips:empty { display:none; }
+.outdoor form, .outdoor .trips article, .outing-empty, .outing-checklist { border:1px solid #dce7de; background:#fff; padding:22px; border-radius:18px; overflow-wrap:anywhere; }
+.outing-empty { border-style:dashed; background:#f2f7f0; }
+.outing-empty p { margin-top:5px; }
+.outdoor form { margin-top:18px; align-items:end; }
+.outdoor label { font-weight:600; font-size:14px; }
+.outdoor input,.outdoor textarea { display:block; margin-top:6px; width:100%; padding:10px 12px; border-radius:9px; border:1px solid #becfc4; font:inherit; font-weight:400; }
+.outdoor .wide { grid-column:1/-1; }
+.outdoor .trips article { display:flex; flex-direction:column; gap:10px; }
+.trips article h2 { color:#1f4332; font-size:21px; }
+.trips article p { white-space:pre-wrap; color:#536662; flex:1; }
+.trips article strong { color:#276447; font-size:14px; }
+.outdoor progress { width:100%; accent-color:#26846d; height:8px; }
+.outdoor [role=alert] { color:#902614; background:#fff0e8; padding:12px; border-radius:10px; }
+.outing-guide { border:1px solid #dce7de; background:white; border-radius:18px; overflow:hidden; display:flex; flex-direction:column; }
+.guide-banner { min-height:84px; display:flex; align-items:flex-end; padding:14px 17px; background:linear-gradient(145deg,#e5f0e0,#bcd6c2); }
+.guide-banner-1 { background:linear-gradient(145deg,#e3eff5,#bad9e3); }
+.guide-banner-2 { background:linear-gradient(145deg,#faeed6,#ebc88e); }
+.guide-banner span { background:#fff; color:#234035; border-radius:100px; padding:4px 11px; font-size:12px; font-weight:700; }
+.guide-copy { display:flex; flex-direction:column; align-items:flex-start; gap:7px; padding:17px; flex:1; }
+.guide-copy p { flex:1; }
+.outdoor .guide-copy button { background:#ecf4eb; color:#184a37; margin-top:6px; font-size:13px; }
+.outing-checklist { margin-top:24px; background:#f2f7f0; }
+.outing-checklist ul { margin:10px 0 0; padding-left:20px; display:flex; flex-wrap:wrap; gap:5px 32px; color:#3d594a; font-size:14px; }
+@media (max-width:720px) {
+  .outdoor .trail { min-height:260px; }
+  .trail::before { background:linear-gradient(90deg,#eff5e8 10%,#eff5e8ce 58%,#eff5e84a); }
+  .app-shell { min-width:0; }
+  .app-shell>aside { overflow-x:auto; }
+  .app-shell>aside nav { flex-shrink:0; }
+}

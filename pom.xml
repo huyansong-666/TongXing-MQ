@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.zhiguang</groupId>
+    <artifactId>zhiguang-minimq</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+
+    <name>zhiguang-minimq</name>
+    <description>知光知识社区 + 自研 MiniMQ：单仓库、双进程（broker 18700 / app 8080）</description>
+
+    <!--
+      聚合工程（aggregation），不做依赖继承：
+        - minimq/     继承自 com.minimq:minimq:1.0.0，自带 Spring Boot BOM 3.5.16
+        - zhiguang-app 继承自 spring-boot-starter-parent 3.2.4，保持原后端技术栈不变
+      两个子树各自管理版本，通过 reactor 内的 com.minimq:minimq-client:1.0.0 建立依赖。
+    -->
+    <modules>
+        <module>minimq</module>
+        <module>zhiguang-app</module>
+    </modules>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <java.version>21</java.version>
+        <maven.compiler.release>21</maven.compiler.release>
+    </properties>
+
+    <!--
+      说明：本 POM 只做聚合，不写 pluginManagement。
+      各子树的编译/测试插件版本由 minimq 与 spring-boot-starter-parent 各自管理，
+      避免聚合层配置"看起来生效、实际不被继承"的误解。
+    -->
+</project>

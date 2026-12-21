@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tongji.comment.mapper.CommentMapper">
+
+    <insert id="insert" parameterType="com.tongji.comment.model.Comment">
+        INSERT INTO post_comments
+            (id, post_id, user_id, parent_id, root_id, reply_to_user_id, content, status, reply_count, created_at, updated_at)
+        VALUES
+            (#{id}, #{postId}, #{userId}, #{parentId}, #{rootId}, #{replyToUserId}, #{content}, 'visible', 0, #{createdAt}, #{createdAt})
+    </insert>
+
+    <select id="findById" resultType="com.tongji.comment.model.Comment">
+        SELECT id, post_id AS postId, user_id AS userId, parent_id AS parentId, root_id AS rootId,
+               reply_to_user_id AS replyToUserId, content, status, reply_count AS replyCount, created_at AS createdAt
+        FROM post_comments
+        WHERE id = #{id}
+    </select>
+
+    <select id="listTopLevel" resultType="com.tongji.comment.model.CommentView">
+        SELECT
+            c.id,
+            c.post_id          AS postId,
+            c.user_id          AS userId,
+            u.nickname,
+            u.avatar,
+            0                  AS parentId,
+            0                  AS rootId,
+            NULL               AS replyToUserId,
+            NULL               AS replyToNickname,
+            c.content,
+            c.reply_count      AS replyCount,
+            c.created_at       AS createdAt
+        FROM post_comments c
+        JOIN users u ON c.user_id = u.id
+        WHERE c.post_id = #{postId}
+          AND c.parent_id = 0
+          AND c.status = 'visible'
+        ORDER BY c.created_at DESC, c.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countTopLevel" resultType="long">
+        SELECT COUNT(1)
+        FROM post_comments
+        WHERE post_id = #{postId} AND parent_id = 0 AND status = 'visible'
+    </select>
+
+    <select id="listReplies" resultType="com.tongji.comment.model.CommentView">
+        SELECT
+            c.id,
+            c.post_id          AS postId,
+            c.user_id          AS userId,
+            u.nickname,
+            u.avatar,
+            c.parent_id        AS parentId,
+            c.root_id          AS rootId,
+            c.reply_to_user_id AS replyToUserId,
+            ru.nickname        AS replyToNickname,
+            c.content,
+            0                  AS replyCount,
+            c.created_at       AS createdAt
+        FROM post_comments c
+        JOIN users u ON c.user_id = u.id
+        LEFT JOIN users ru ON c.reply_to_user_id = ru.id
+        WHERE c.root_id = #{rootId}
+          AND c.status = 'visible'
+        ORDER BY c.created_at ASC, c.id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countReplies" resultType="long">
+        SELECT COUNT(1)
+        FROM post_comments
+        WHERE root_id = #{rootId} AND status = 'visible'
+    </select>
+
+    <update id="softDelete">
+        UPDATE post_comments SET status = 'deleted', updated_at = NOW(3)
+        WHERE id = #{id} AND status = 'visible'
+    </update>
+
+    <update id="softDeleteReplies">
+        UPDATE post_comments SET status = 'deleted', updated_at = NOW(3)
+        WHERE root_id = #{rootId} AND status = 'visible'
+    </update>
+
+    <update id="incrementReplyCount">
+        UPDATE post_comments
+        SET reply_count = GREATEST(0, reply_count + #{delta}), updated_at = NOW(3)
+        WHERE id = #{rootId}
+    </update>
+
+    <update id="resetReplyCount">
+        UPDATE post_comments SET reply_count = 0, updated_at = NOW(3)
+        WHERE id = #{rootId}
+    </update>
+
+</mapper>

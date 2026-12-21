@@ -1,0 +1,273 @@
+# =============================================================================
+#  知光知识社区（zhiguang）后端配置
+#  技术栈：Spring Boot 3.2.4 / Java 21 + MySQL + Redis + 自研 MiniMQ + ES + 阿里云OSS
+#          + Spring Security(JWT RS256)
+#
+#  与原始项目的差异（改造点）：
+#    1. 消息中间件全量替换为自研 MiniMQ（独立 broker 进程，HTTP 协议，端口 18700）
+#    2. 生成式能力（向量检索 / 大模型摘要 / 流式问答）已整体移除，摘要改由用户填写
+#    3. 独立数据库 zhiguang_minimq，避免与旧库 zhiguang 互相污染
+#
+#  下面带 【必填】 的地方是启动前一定要填的，带 【可选】 的不用可以先留空。
+# =============================================================================
+
+server:
+  port: 18180
+  shutdown: graceful
+  error:
+    include-message: always          # 把 BusinessException 的提示带到响应体里
+
+spring:
+  application:
+    name: zhiguang
+
+  lifecycle:
+    timeout-per-shutdown-phase: 30s  # 优雅停机：等 MiniMQ 消费线程收尾
+
+  # ---------------------------------------------------------------------------
+  # MySQL：用户、知文、关注关系、登录日志
+  # 建库建表用 db/schema.sql（可重复执行）
+  #
+  # 密码走环境变量 DB_PASSWORD，仓库里不留明文。
+  # 本地开发：把真实值写进项目根目录的 env.local.bat（已在 .gitignore 中），
+  #           scripts/start-all.bat 会自动加载它。
+  # IDEA 里跑：Run Configuration → Environment variables 填 DB_PASSWORD=xxx
+  # ---------------------------------------------------------------------------
+  datasource:
+    url: jdbc:mysql://127.0.0.1:13307/zhiguang_minimq?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}                 # 环境变量 DB_PASSWORD
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: ZhiguangHikariPool
+      minimum-idle: 5
+      maximum-pool-size: 20
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # ---------------------------------------------------------------------------
+  # Redis：验证码、刷新令牌白名单、计数(SDS 二进制 + 位图判重)、Feed 多级缓存，
+  #        以及计数事件的去重键 dedup:counter:{eventId}
+  # ---------------------------------------------------------------------------
+  data:
+    redis:
+      host: localhost
+      port: 16380
+      database: 0
+      password: ""                   # 【可选】Redis 没设密码就留空
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 2
+          max-wait: 3000ms
+
+  # ---------------------------------------------------------------------------
+  # Elasticsearch：搜索系统（唯一用途）
+  #   仅做全文检索，不再承担向量存储职责
+  # 需在 ES 集群安装 analysis-ik 插件（SearchIndexInitializer 用了 ik_max_word / ik_smart）
+  # ---------------------------------------------------------------------------
+  elasticsearch:
+    uris: http://127.0.0.1:19201
+    connection-timeout: 5s
+    socket-timeout: 30s
+    # 若 ES 打开了 xpack.security.enabled: true，再把下面两行放开
+    # username: elastic
+    # password: ""
+
+  # ---------------------------------------------------------------------------
+  # 头像上传（ProfileController -> OssStorageService）
+  # ---------------------------------------------------------------------------
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
+
+  jackson:
+    time-zone: Asia/Shanghai
+
+# -----------------------------------------------------------------------------
+# 自研 MiniMQ 事件总线
+#
+#   broker 是独立进程（默认 18700），应用通过 minimq-client 的 HTTP SDK 生产/消费。
+#   三个 topic 在应用启动时自动创建（4 队列），已存在则忽略；broker 没起来会每 3s 重试，
+#   不阻塞应用启动。
+#
+#   topic ↔ 链路：
+#     relation-events      关注/取关 → 粉丝表 + ZSet 缓存 + 用户计数
+#     search-index-events  知文发布/修改/删除 → Elasticsearch 索引
+#     counter-events       点赞/收藏增量 → Redis 聚合桶 → 定时折叠进 SDS 计数
+# -----------------------------------------------------------------------------
+minimq:
+  enabled: true
+  broker-url: ${MINIMQ_BROKER_URL:http://127.0.0.1:19700,http://127.0.0.1:19701,http://127.0.0.1:19702}
+  queue-count: 4                     # 同 key 落同一队列：4 队列 = 4 个并发消费线程
+  poll-size: 16                      # 单次拉取条数
+  long-poll-ms: 1000                 # 长轮询挂起时长
+  bootstrap-retry-ms: 3000           # broker 不可用时的重试间隔
+  relation-topic: relation-events
+  search-index-topic: search-index-events
+  counter-topic: counter-events
+  notification-topic: notification-events
+  relation-group: relation-consumer
+  search-index-group: search-index-consumer
+  counter-group: counter-agg
+  notification-group: notification-consumer
+
+# -----------------------------------------------------------------------------
+# Outbox 本地消息表
+#
+#   业务事务内写 outbox_message，后台 Relay 线程搬运到 MiniMQ。
+#   PENDING -> SENDING -> SENT，失败按 2^n 秒退避（上限 60s），8 次后转 FAILED。
+#   观察：GET /api/v1/admin/outbox/stats
+#   重投：POST /api/v1/admin/outbox/{id}/retry
+# -----------------------------------------------------------------------------
+outbox:
+  enabled: true
+  batch-size: 100
+  max-retry: 8
+  retry-base-seconds: 2
+  retry-max-seconds: 60
+  stale-seconds: 60
+  relay-interval-ms: 500
+  retention-days: 7
+  cleanup-batch: 1000
+  cleanup-cron: "0 17 3 * * *"
+
+# -----------------------------------------------------------------------------
+# 热度榜
+#
+#   分数 = 点赞×3 + 收藏×5 + 评论×8，每小时乘 0.9 衰减，低于 0.5 移出。
+#   重建：POST /api/v1/admin/rank/rebuild?days=30&limit=1000
+# -----------------------------------------------------------------------------
+rank:
+  key: rank:post:hot
+  like-weight: 3
+  fav-weight: 5
+  comment-weight: 8
+  decay-factor: 0.9
+  min-score: 0.5
+  decay-top-n: 1000
+  decay-cron: "0 0 * * * *"
+
+# -----------------------------------------------------------------------------
+# MyBatis：mapper XML 位置 + 下划线转驼峰
+# （mapper 接口都用 @Mapper 注解了，不用额外 @MapperScan；XML 里写的是全限定类名）
+# -----------------------------------------------------------------------------
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.tongji
+  configuration:
+    map-underscore-to-camel-case: true
+    # 想看 SQL 就把下面这行放开（会刷屏）
+    # log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# -----------------------------------------------------------------------------
+# 认证：JWT 双令牌（RS256，15 分钟访问令牌 + 7 天刷新令牌，Redis 存刷新令牌白名单）
+# 密钥对已经放在 src/main/resources/keys/ 下了，直接用 classpath 引用即可
+# -----------------------------------------------------------------------------
+auth:
+  jwt:
+    issuer: zhiguang
+    access-token-ttl: 15m            # 访问令牌有效期
+    refresh-token-ttl: 7d            # 刷新令牌有效期
+    key-id: zhiguang-key             # JWK kid，换密钥时改这个
+    private-key: classpath:keys/private.pem
+    public-key: classpath:keys/public.pem
+  verification:
+    code-length: 6                   # 验证码位数
+    ttl: 5m                          # 验证码有效期
+    max-attempts: 5                  # 最多校验次数
+    send-interval: 60s               # 同一手机号/邮箱发送间隔
+    daily-limit: 10                  # 同一标识每日发送上限
+    # -------------------------------------------------------------------------
+    # 开发模式：把验证码直接放进 /api/v1/auth/send-code 的响应里。
+    #
+    # 为什么需要它：本项目自带的 CodeSender 实现是 LoggingCodeSender，
+    # 它只把验证码打到后端日志，并不会真的发短信（真实短信需要企业认证的服务商）。
+    # 打开这个开关后，前端能直接拿到验证码并提示出来，本地注册/登录就能走通。
+    #
+    # ⚠ 上线前必须改成 false，否则任何人都能拿到任意手机号的验证码。
+    # -------------------------------------------------------------------------
+    dev-echo: true                   # 本地开发 true；生产必须 false
+  password:
+    bcrypt-strength: 12              # BCrypt cost
+    min-length: 8                    # 密码最小长度
+
+# -----------------------------------------------------------------------------
+# Feed 三级缓存：本地 Caffeine（L2）+ Redis 页面缓存 + Redis 片段缓存
+# hotkey 为自定义热点探测：按访问热度分档延长 TTL，叠加随机抖动抗雪崩
+# -----------------------------------------------------------------------------
+cache:
+  l2:
+    public-cfg:                      # 公共 Feed（广场/推荐）
+      ttl-seconds: 15
+      max-size: 1000
+    mine-cfg:                        # 我的 Feed（个人主页）
+      ttl-seconds: 10
+      max-size: 1000
+    detail-cfg:                      # 知文详情
+      ttl-seconds: 30
+      max-size: 5000
+  hotkey:
+    window-seconds: 60               # 热点统计窗口
+    segment-seconds: 10              # 窗口切片粒度（HotKeyDetector 定时任务周期 = 这个值 * 1000ms）
+    level-low: 50                    # 低热阈值
+    level-medium: 200                # 中热阈值
+    level-high: 500                  # 高热阈值
+    extend-low-seconds: 20           # 低热额外延长 TTL
+    extend-medium-seconds: 60        # 中热额外延长 TTL
+    extend-high-seconds: 120         # 高热额外延长 TTL
+
+# -----------------------------------------------------------------------------
+# 阿里云 OSS：头像上传 + 发布时后端预签名、前端直传
+# -----------------------------------------------------------------------------
+oss:
+  endpoint: oss-cn-beijing.aliyuncs.com     # 不带 https://
+  # 密钥走环境变量，仓库里不留明文
+  # 本地开发：真实值放项目根目录 env.local.bat（已 gitignore）；IDEA 里填 Run Configuration 的环境变量
+  access-key-id: ${OSS_ACCESS_KEY_ID:}
+  access-key-secret: ${OSS_ACCESS_KEY_SECRET:}
+  bucket: ${OSS_BUCKET:}
+  public-domain: ""                  # 可选：自定义 CDN 域名，留空则用 https://{bucket}.{endpoint}
+  folder: avatars                    # 默认上传目录
+
+# -----------------------------------------------------------------------------
+# 日志 & 健康检查
+#
+# 同时输出到控制台和文件：启动失败时（尤其是双击 bat 窗口一闪而过的情况）
+# 可以直接去看 logs/zhiguang.log，不用截图或复现。
+# -----------------------------------------------------------------------------
+logging:
+  file:
+    name: logs/zhiguang.log
+  level:
+    root: info
+    com.tongji: debug
+    # Outbox Relay 每 500ms 查一次待投递消息，DEBUG 会把每次 SQL 都打出来刷屏；
+    # 排查投递问题时临时改回 debug 即可。
+    com.tongji.outbox.mapper: info
+    com.minimq: info
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# =============================================================================
+#  启动前检查清单
+#  1) MySQL：建库 + 建表
+#       mysql -uroot -p < db/schema.sql          # 建 zhiguang_minimq 库与所有表
+#  2) Redis：确保 6379 能连通（验证码、计数、Feed 缓存、刷新令牌、事件去重都依赖它）
+#  3) Elasticsearch：装好 analysis-ik 插件，并确认 9200 可访问
+#  4) MiniMQ broker：先启动独立进程（scripts/start-all.bat 会自动拉起）
+#       java -jar minimq/minimq-broker/target/minimq-broker-1.0.0.jar --port=18700 --dataDir=./data/minimq
+#  5) 环境变量：DB_PASSWORD（必填）、OSS_ACCESS_KEY_ID / OSS_ACCESS_KEY_SECRET（上传功能需要）
+#     除此之外不需要任何大模型 / 向量化服务的密钥
+# =============================================================================

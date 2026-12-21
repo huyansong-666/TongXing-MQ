@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tongji.outbox.mapper.OutboxMapper">
+
+    <insert id="insert" parameterType="com.tongji.outbox.model.OutboxMessage"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO outbox_message (topic, msg_key, payload, status, retry_count, next_retry_at)
+        VALUES (#{topic}, #{msgKey}, #{payload}, 'PENDING', 0, NOW(3))
+    </insert>
+
+    <select id="selectPending" resultType="com.tongji.outbox.model.OutboxMessage">
+        SELECT o.id, o.topic, o.msg_key, o.payload, o.status, o.retry_count,
+               o.next_retry_at, o.last_error, o.created_at, o.updated_at, o.sent_at
+        FROM outbox_message o
+        WHERE o.status = 'PENDING'
+          AND o.next_retry_at &lt;= NOW(3)
+          AND NOT EXISTS (
+              SELECT 1 FROM outbox_message p
+              WHERE p.msg_key IS NOT NULL
+                AND p.msg_key = o.msg_key
+                AND p.id &lt; o.id
+                AND p.status IN ('PENDING', 'SENDING')
+          )
+        ORDER BY o.id ASC
+        LIMIT #{limit}
+    </select>
+
+    <update id="claim">
+        UPDATE outbox_message
+        SET status = 'SENDING', claim_token = #{token}, updated_at = NOW(3)
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <update id="markSent">
+        UPDATE outbox_message
+        SET status = 'SENT', claim_token = NULL, sent_at = NOW(3), updated_at = NOW(3), last_error = NULL
+        WHERE id = #{id} AND status = 'SENDING' AND claim_token = #{token}
+    </update>
+
+    <update id="markRetry">
+        UPDATE outbox_message
+        SET claim_token = NULL, status = IF(retry_count + 1 &gt;= #{maxRetry}, 'FAILED', 'PENDING'),
+            retry_count = retry_count + 1,
+            next_retry_at = #{nextRetryAt},
+            last_error = #{lastError},
+            updated_at = NOW(3)
+        WHERE id = #{id} AND status = 'SENDING' AND claim_token = #{token}
+    </update>
+
+    <update id="recoverStale">
+        UPDATE outbox_message
+        SET status = 'PENDING', claim_token = NULL, updated_at = NOW(3)
+        WHERE status = 'SENDING'
+          AND updated_at &lt; DATE_SUB(NOW(3), INTERVAL #{seconds} SECOND)
+    </update>
+
+    <select id="stats" resultType="com.tongji.outbox.model.OutboxStats">
+        SELECT
+            COALESCE(SUM(status = 'PENDING'), 0) AS pending,
+            COALESCE(SUM(status = 'SENDING'), 0) AS sending,
+            COALESCE(SUM(status = 'SENT'), 0)    AS sent,
+            COALESCE(SUM(status = 'FAILED'), 0)  AS failed,
+            MIN(CASE WHEN status = 'PENDING' THEN created_at END) AS oldestPendingAt
+        FROM outbox_message
+    </select>
+
+    <update id="resetFailed">
+        UPDATE outbox_message
+        SET status = 'PENDING', retry_count = 0, next_retry_at = NOW(3), updated_at = NOW(3)
+        WHERE id = #{id} AND status = 'FAILED'
+    </update>
+
+    <delete id="deleteSentBefore">
+        DELETE FROM outbox_message
+        WHERE status = 'SENT'
+          AND sent_at &lt; DATE_SUB(NOW(3), INTERVAL #{days} DAY)
+        LIMIT #{limit}
+    </delete>
+
+</mapper>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tongji.notification.mapper.NotificationMapper">
+
+    <insert id="insertIgnore" parameterType="com.tongji.notification.model.Notification">
+        INSERT IGNORE INTO notifications
+            (recipient_id, actor_id, type, target_type, target_id, content, dedup_key, is_read)
+        VALUES
+            (#{recipientId}, #{actorId}, #{type}, #{targetType}, #{targetId}, #{content}, #{dedupKey}, 0)
+    </insert>
+
+    <select id="list" resultType="com.tongji.notification.model.NotificationView">
+        SELECT
+            n.id,
+            n.type,
+            n.actor_id     AS actorId,
+            u.nickname     AS actorNickname,
+            u.avatar       AS actorAvatar,
+            n.target_type  AS targetType,
+            n.target_id    AS targetId,
+            n.content,
+            n.is_read      AS isRead,
+            n.created_at   AS createdAt
+        FROM notifications n
+        LEFT JOIN users u ON n.actor_id = u.id
+        WHERE n.recipient_id = #{recipientId}
+        <if test="unreadOnly">
+            AND n.is_read = 0
+        </if>
+        ORDER BY n.created_at DESC, n.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(1)
+        FROM notifications
+        WHERE recipient_id = #{recipientId}
+        <if test="unreadOnly">
+            AND is_read = 0
+        </if>
+    </select>
+
+    <select id="countUnread" resultType="long">
+        SELECT COUNT(1) FROM notifications WHERE recipient_id = #{recipientId} AND is_read = 0
+    </select>
+
+    <update id="markRead">
+        UPDATE notifications
+        SET is_read = 1
+        WHERE recipient_id = #{recipientId}
+          AND is_read = 0
+          AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <update id="markAllRead">
+        UPDATE notifications
+        SET is_read = 1
+        WHERE recipient_id = #{recipientId} AND is_read = 0
+    </update>
+
+</mapper>

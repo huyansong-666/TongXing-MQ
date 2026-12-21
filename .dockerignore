@@ -1,0 +1,14 @@
+.git
+.gitignore
+.idea
+.vscode
+**/target
+**/node_modules
+zhiguang-web/dist
+data
+logs
+*.log
+*.docx
+*.pdf
+*.zip
+review-*.png

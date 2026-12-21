@@ -1,0 +1,63 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+.kotlin
+
+### IntelliJ IDEA ###
+.idea/modules.xml
+.idea/jarRepositories.xml
+.idea/compiler.xml
+.idea/libraries/
+*.iws
+*.iml
+*.ipr
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
+
+### 本地密钥（绝不提交）###
+# 里面是 MySQL 密码 / DeepSeek Key / 阿里云 AccessKey
+# 模板见 env.local.bat.example，复制成 env.local.bat 后填自己的值
+env.local.bat
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.properties
+*.pem.bak
+
+### zhiguang-minimq ###
+# MiniMQ broker 数据目录（topic 日志、消费位点）
+data/
+# 运行日志与一键脚本输出
+logs/
+# 前端构建产物与依赖
+node_modules/
+dist/
+# 文档流水线临时产物
+output/
+# WorkBuddy 工作区记忆（本地上下文，不参与构建）
+.workbuddy/

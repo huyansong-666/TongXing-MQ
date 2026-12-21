@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tongji.learning.mapper.LearningMapper">
+
+    <!-- 加入学习：重复加入直接忽略，靠 uk_learning_user_post 唯一键兜底 -->
+    <insert id="insertLearning">
+        INSERT IGNORE INTO user_learning (user_id, post_id, created_at)
+        VALUES (#{userId}, #{postId}, NOW(3))
+    </insert>
+
+    <delete id="deleteLearning">
+        DELETE FROM user_learning
+        WHERE user_id = #{userId} AND post_id = #{postId}
+    </delete>
+
+    <select id="existsLearning" resultType="int">
+        SELECT COUNT(1) FROM user_learning
+        WHERE user_id = #{userId} AND post_id = #{postId}
+    </select>
+
+    <!-- 只统计仍然可读的知文：作者删掉或转私密后就不该再出现在学习列表里 -->
+    <select id="countByUser" resultType="long">
+        SELECT COUNT(1)
+        FROM user_learning l
+        JOIN know_posts p ON p.id = l.post_id
+        WHERE l.user_id = #{userId}
+          AND p.status = 'published'
+    </select>
+
+    <select id="listByUser" resultType="com.tongji.knowpost.model.KnowPostFeedRow">
+        SELECT
+            p.id,
+            p.title,
+            p.description,
+            p.tags,
+            p.img_urls AS imgUrls,
+            u.avatar AS authorAvatar,
+            u.nickname AS authorNickname,
+            u.tags_json AS authorTagJson,
+            p.publish_time AS publishTime,
+            p.is_top AS isTop
+        FROM user_learning l
+        JOIN know_posts p ON p.id = l.post_id
+        JOIN users u ON p.creator_id = u.id
+        WHERE l.user_id = #{userId}
+          AND p.status = 'published'
+        ORDER BY l.created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+</mapper>

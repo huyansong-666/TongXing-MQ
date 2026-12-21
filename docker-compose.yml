@@ -1,0 +1,167 @@
+name: tongxing-dev
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: tongxing-dev-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: zhiguang
+      MYSQL_DATABASE: zhiguang_minimq
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "127.0.0.1:13307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/booking-stream.sql:/docker-entrypoint-initdb.d/03-booking.sql:ro
+      - ./db/outing.sql:/docker-entrypoint-initdb.d/02-outing.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: tongxing-dev-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:16380:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  elasticsearch:
+    build:
+      context: .
+      dockerfile: docker/elasticsearch.Dockerfile
+    container_name: tongxing-dev-es
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1:19201:9200"
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200 >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  keys:
+    image: eclipse-temurin:21-jdk
+    command: ["java","/init/DevKeys.java"]
+    volumes:
+      - ./docker/DevKeys.java:/init/DevKeys.java:ro
+      - signing:/keys
+  broker: &broker
+    build:
+      context: .
+      dockerfile: docker/broker.Dockerfile
+    restart: unless-stopped
+    command: ["--port=18700","--dataDir=/data/minimq","--flushMode=SYNC","--defaultQueueCount=4"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment: &mqenv
+      MQ_JDBC: "jdbc:mysql://mysql:3306/zhiguang_minimq?useSSL=false&allowPublicKeyRetrieval=true&connectTimeout=1500&socketTimeout=3000"
+      MQ_USER: root
+      MQ_PASSWORD: zhiguang
+      MQ_SECRET: "${BOOKING_SECRET:-local-demo-key}"
+      MQ_NODE: a
+      MQ_URL: "http://broker:18700"
+    ports: ["127.0.0.1:19700:18700"]
+    volumes: ["node-a:/data"]
+  broker-b:
+    <<: *broker
+    environment:
+      <<: *mqenv
+      MQ_NODE: b
+      MQ_URL: "http://broker-b:18700"
+    ports: ["127.0.0.1:19701:18700"]
+    volumes: ["node-b:/data"]
+  broker-c:
+    <<: *broker
+    environment:
+      <<: *mqenv
+      MQ_NODE: c
+      MQ_URL: "http://broker-c:18700"
+    ports: ["127.0.0.1:19702:18700"]
+    volumes: ["node-c:/data"]
+  app: &app
+    build:
+      context: .
+      dockerfile: docker/app.Dockerfile
+    volumes: ["signing:/keys:ro"]
+    restart: unless-stopped
+    environment: &appenv
+      BOOKING_HA: "true"
+      BOOKING_SECRET: "${BOOKING_SECRET:-local-demo-key}"
+      SERVER_PORT: "8080"
+      TONGXING_WORKER: "1"
+      DB_USERNAME: root
+      DB_PASSWORD: zhiguang
+      SPRING_DATASOURCE_URL: >-
+        jdbc:mysql://mysql:3306/zhiguang_minimq?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      SPRING_ELASTICSEARCH_URIS: http://elasticsearch:9200
+      MINIMQ_BROKER_URL: "http://broker:18700,http://broker-b:18700,http://broker-c:18700"
+      AUTH_JWT_PRIVATE_KEY: "file:/keys/private.pem"
+      AUTH_JWT_PUBLIC_KEY: "file:/keys/public.pem"
+      SPRING_TASK_SCHEDULING_POOL_SIZE: "5"
+      AUTH_VERIFICATION_DEV_ECHO: "true"
+      OSS_ACCESS_KEY_ID: "${OSS_ACCESS_KEY_ID:-}"
+      OSS_ACCESS_KEY_SECRET: "${OSS_ACCESS_KEY_SECRET:-}"
+      OSS_BUCKET: "${OSS_BUCKET:-}"
+      JAVA_TOOL_OPTIONS: "-Xms256m -Xmx768m"
+
+    depends_on:
+      keys:
+        condition: service_completed_successfully
+      broker-b:
+        condition: service_started
+      broker-c:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      broker:
+        condition: service_started
+
+  app-b:
+    <<: *app
+    environment:
+      <<: *appenv
+      TONGXING_WORKER: "2"
+  edge:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    ports: ["127.0.0.1:18080:80"]
+    depends_on: [app,app-b]
+    restart: unless-stopped
+
+volumes:
+  signing:
+  node-a:
+  node-b:
+  node-c:
+  mysql-data:
+  redis-data:
+  es-data:
