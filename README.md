@@ -1,6 +1,6 @@
-# 同行 · 户外组队与游记社区
+# tongxing · 户外组队与游记社区
 
-同行为户外爱好者提供活动招募、限额报名、游记发布与检索。项目自研 MiniMQ，承担报名状态流转、互动计数、通知和搜索索引更新。
+tongxing为户外爱好者提供活动招募、限额报名、游记发布与检索。项目自研 MiniMQ，承担报名状态流转、互动计数、通知和搜索索引更新。
 
 ## 快速启动
 
@@ -11,7 +11,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-打开 [同行](http://127.0.0.1:18080/)。Windows 也可以运行 `scripts/start-all.bat`。停止服务使用 `docker compose stop`，开发卷会保留。
+打开 [tongxing](http://127.0.0.1:18080/)。Windows 也可以运行 `scripts/start-all.bat`。停止服务使用 `docker compose stop`，开发卷会保留。
 
 开发配置仅监听本机。注册验证码会通过开发接口回显，数据库和 MQ 使用本地演示默认值。Compose 初始化独立的数据库、Broker 数据卷与本地签名密钥。此配置用于开发和演示。
 
@@ -31,8 +31,8 @@ node scripts/e2e-smoke.mjs
 
 | 模块 | 内容 |
 | --- | --- |
-| `zhiguang-web` | React、TypeScript、Vite 前端 |
-| `zhiguang-app` | Spring Boot 业务服务、MySQL、Redis、Caffeine、Elasticsearch |
+| `tongxing-web` | React、TypeScript、Vite 前端 |
+| `tongxing-app` | Spring Boot 业务服务、MySQL、Redis、Caffeine、Elasticsearch |
 | `minimq` | Java 21 消息队列、Broker、存储内核与客户端 |
 | `docker`、`db` | 本地构建、网关和数据库初始化 |
 

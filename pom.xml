@@ -9,18 +9,18 @@
     <version>1.0.0</version>
     <packaging>pom</packaging>
 
-    <name>zhiguang-minimq</name>
-    <description>知光知识社区 + 自研 MiniMQ：单仓库、双进程（broker 18700 / app 8080）</description>
+    <name>tongxing-mq</name>
+    <description>tongxing 户外社区与自研 MiniMQ</description>
 
     <!--
       聚合工程（aggregation），不做依赖继承：
         - minimq/     继承自 com.minimq:minimq:1.0.0，自带 Spring Boot BOM 3.5.16
-        - zhiguang-app 继承自 spring-boot-starter-parent 3.2.4，保持原后端技术栈不变
+        - tongxing-app 继承自 spring-boot-starter-parent 3.2.4，保持原后端技术栈不变
       两个子树各自管理版本，通过 reactor 内的 com.minimq:minimq-client:1.0.0 建立依赖。
     -->
     <modules>
         <module>minimq</module>
-        <module>zhiguang-app</module>
+        <module>tongxing-app</module>
     </modules>
 
     <properties>

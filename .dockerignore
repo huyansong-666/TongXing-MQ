@@ -4,7 +4,7 @@
 .vscode
 **/target
 **/node_modules
-zhiguang-web/dist
+tongxing-web/dist
 data
 logs
 *.log

@@ -61,7 +61,7 @@ def main():
     # Confirm static assets are served before adding database records.
     bodies = {post["contentUrl"]: request(post["contentUrl"], raw=True) for post in pending_posts}
     for path, body in bodies.items():
-        expected = (ROOT / "zhiguang-web/public" / path.lstrip("/")).read_bytes()
+        expected = (ROOT / "tongxing-web/public" / path.lstrip("/")).read_bytes()
         if body != expected:
             raise RuntimeError(f"The running frontend does not include {path}")
     categories = {row["name"]: row["id"] for row in request("/api/v1/categories")}
